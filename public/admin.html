@@ -459,9 +459,9 @@ function calcular() {
   const envio = C.envios[z.tipo];
   $('total').innerHTML = faltan.length ? '—' : total === 0 ? '<span class="gratis">Gratis</span>' : pesos(total);
   $('envio-nombre').textContent = envio.nombre;
-  const plazo = envio.dias_min === envio.dias_max
-    ? (envio.dias_max === 1 ? '24 hs hábiles' : `${envio.dias_max} días hábiles`)
-    : `${envio.dias_min} a ${envio.dias_max} días hábiles`;
+  const plazo = envio.dias_max <= 2
+    ? (envio.dias_min === envio.dias_max ? `${envio.dias_max * 24} hs hábiles` : `${envio.dias_min * 24} a ${envio.dias_max * 24} hs hábiles`)
+    : envio.dias_min === envio.dias_max ? `${envio.dias_max} días hábiles` : `${envio.dias_min} a ${envio.dias_max} días hábiles`;
   $('plazo').textContent = plazo;
   const tanques = lineas.map((l) => `${l.cantidad > 1 ? l.cantidad + ' tanques' : '1 tanque'} de ${litrosTxt(l.litros).replace(' L', ' litros')}`).join(' y ');
   const lugar = z.tipo === 'amba' ? titulo(z.localidad) : `${titulo(z.localidad)}, ${titulo(z.provincia)}`;
