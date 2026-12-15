@@ -16,4 +16,4 @@ Servicio que Tiendanube llama en el checkout (`POST /cotizar-envio`) para cotiza
 Descargar la pestaña "Destinos Interior" como CSV y correr `npm run actualizar-precios -- archivo.csv`.
 
 ## Variables de entorno opcionales
-`BONIFICACION` (15000), `DIAS_MIN` (7), `DIAS_MAX` (10), `CODIGO_OPCION` (FLETE_FACTUMPLAST, tiene que coincidir con la opción del carrier en Tiendanube), `NOMBRE_ENVIO`.
+`BONIFICACION` (15000), `DIAS_MIN` (3), `DIAS_MAX` (5), en días hábiles, `CODIGO_OPCION` (FLETE_FACTUMPLAST, tiene que coincidir con la opción del carrier en Tiendanube), `NOMBRE_ENVIO`.

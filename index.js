@@ -6,8 +6,8 @@ const tarifas = require('./precios.json');
 // ---------------------------------------------------------------------------
 // Lo que bonifica Factumplast sobre la tarifa de "Destinos Interior", por tanque.
 const BONIFICACION = Number(process.env.BONIFICACION ?? 15000);
-const DIAS_MIN = Number(process.env.DIAS_MIN ?? 7);
-const DIAS_MAX = Number(process.env.DIAS_MAX ?? 10);
+const DIAS_MIN = Number(process.env.DIAS_MIN ?? 3);
+const DIAS_MAX = Number(process.env.DIAS_MAX ?? 5);
 // Tiene que coincidir con el código de la opción creada en el carrier de Tiendanube.
 const CODIGO_OPCION = process.env.CODIGO_OPCION || 'FLETE_FACTUMPLAST';
 const NOMBRE_ENVIO = process.env.NOMBRE_ENVIO || 'Flecha Carga / Buspack';
