@@ -7,7 +7,7 @@ const auth = require('./lib/auth');
 // ---------------------------------------------------------------------------
 // Configuración
 // ---------------------------------------------------------------------------
-// Bonificación, días de entrega y nombre del envío se editan desde /admin
+// Tarifas por zona, tamaños, días de entrega y nombres del envío se editan desde /admin
 // (lib/datos.js). El código de la opción queda fijo: tiene que coincidir con la
 // opción creada en el carrier de Tiendanube.
 const CODIGO_OPCION = process.env.CODIGO_OPCION || 'FLETE_FACTUMPLAST';
@@ -49,51 +49,47 @@ function capacidadDelItem(item) {
   return null;
 }
 
-function precioPara(tarifaDestino, capacidad) {
-  if (!capacidad) return null;
-  const precio = tarifaDestino.tarifas[String(capacidad)];
-  if (!precio) return null; // capacidad que no lleva esta empresa a ese destino (ej. 2000 L)
-  return Math.max(precio - datos.config().bonificacion, 0);
-}
-
+// Cotiza un carrito: suma el precio de la zona del CP para el tamaño de cada tanque.
+// Los precios de tarifas.json ya son los finales (con el descuento aplicado).
 function cotizar(body) {
   const { destination, items } = body || {};
   const cp = normalizarCP(destination?.postal_code);
-  const tarifaDestino = datos.tarifas()[cp];
-  const config = datos.config();
-  if (!tarifaDestino) return { motivo: `CP ${cp || '(vacío)'} sin tarifa al interior`, rates: [] };
+  const zona = cp ? datos.buscarZona(cp) : null;
+  if (!zona) return { motivo: `CP ${cp || '(vacío)'} sin tarifa`, rates: [] };
 
   const lista = Array.isArray(items) ? items : [];
   if (lista.length === 0) return { motivo: 'carrito vacío', rates: [] };
 
+  const envio = datos.config().envios[zona.tipo];
   let total = 0;
   for (const item of lista) {
-    const capacidad = capacidadDelItem(item);
-    const precio = precioPara(tarifaDestino, capacidad);
-    if (precio === null) {
+    const litros = capacidadDelItem(item);
+    const grupo = litros ? datos.grupoDeLitros(litros) : null;
+    const precio = grupo ? zona.precios[grupo] : null;
+    if (precio === null || precio === undefined) {
       return {
-        motivo: `no se puede cotizar "${item.name}" (capacidad ${capacidad || 'no detectada'}) a CP ${cp}`,
+        motivo: `no se puede cotizar "${item.name}" (capacidad ${litros || 'no detectada'}) a CP ${cp}`,
         rates: [],
       };
     }
     const cantidad = parseInt(item.quantity, 10) || 1;
-    total += precio * cantidad;
+    total = envio.cobro === 'por_pedido' ? Math.max(total, precio) : total + precio * cantidad;
   }
 
   const hoy = new Date();
-  const etiqueta = `${tarifaDestino.provincia} (${tarifaDestino.localidad})`;
+  const etiqueta = zona.tipo === 'amba' ? zona.localidad : `${zona.provincia} (${zona.localidad})`;
 
   return {
     rates: [
       {
-        name: `${config.nombre_envio} - ${etiqueta}`,
+        name: `${envio.nombre} - ${etiqueta}`,
         code: CODIGO_OPCION,
         price: total,
         price_merchant: total,
         currency: 'ARS',
         type: 'ship',
-        min_delivery_date: sumarDiasHabiles(hoy, config.dias_min).toISOString(),
-        max_delivery_date: sumarDiasHabiles(hoy, config.dias_max).toISOString(),
+        min_delivery_date: sumarDiasHabiles(hoy, envio.dias_min).toISOString(),
+        max_delivery_date: sumarDiasHabiles(hoy, envio.dias_max).toISOString(),
         phone_required: true,
         reference: `CP ${cp}`,
       },
@@ -129,7 +125,7 @@ app.get('/cotizar', (req, res) => {
 
 // Para mantener el servidor despierto (UptimeRobot / cron-job.org) y chequear que anda.
 app.get('/', (req, res) => res.send('Cotizador Factumplast OK'));
-app.get('/health', (req, res) => res.json({ ok: true, destinos: Object.keys(datos.tarifas()).length }));
+app.get('/health', (req, res) => res.json({ ok: true, zonas: datos.zonas().length }));
 
 // ---------------------------------------------------------------------------
 // Administrador: /admin (tarifas, configuración y cotizador manual)
@@ -143,7 +139,7 @@ app.post('/admin/logout', auth.logout);
 
 app.get('/admin/api/datos', auth.requerir, (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.json({ tarifas: datos.tarifas(), config: datos.config(), guarda_en_github: github.configurado() });
+  res.json({ zonas: datos.zonas(), config: datos.config(), guarda_en_github: github.configurado() });
 });
 
 app.put('/admin/api/datos', auth.requerir, async (req, res) => {
@@ -155,12 +151,12 @@ app.put('/admin/api/datos', auth.requerir, async (req, res) => {
   const nota = String(req.body.nota || '').trim().slice(0, 200);
   try {
     const url = await github.guardar({
-      [datos.ARCHIVO_TARIFAS]: JSON.stringify(limpio.tarifas, null, 2) + '\n',
+      [datos.ARCHIVO_TARIFAS]: datos.serializarZonas(limpio.zonas),
       [datos.ARCHIVO_CONFIG]: JSON.stringify(limpio.config, null, 2) + '\n',
     }, `Tarifas actualizadas desde el administrador${nota ? `: ${nota}` : ''}`);
     datos.reemplazar(limpio); // el checkout usa las tarifas nuevas desde ya
     console.log('Tarifas guardadas:', url);
-    res.json({ ok: true, commit: url, destinos: Object.keys(limpio.tarifas).length });
+    res.json({ ok: true, commit: url, zonas: limpio.zonas.length });
   } catch (error) {
     console.error('Error al guardar en GitHub:', error);
     res.status(502).json({ error: `No se pudo guardar en GitHub (${error.message}). No se cambió nada.` });

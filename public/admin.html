@@ -64,6 +64,12 @@
   .tarifas input:hover { border-color: #cfd6df; }
   .tarifas input.num { width: 92px; text-align: right; font-variant-numeric: tabular-nums; }
   .tarifas input.cp { width: 64px; }
+  .tarifas select { padding: 5px 4px; border-color: transparent; background: transparent; }
+  .tarifas select:hover { border-color: #cfd6df; }
+  .chip { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--azul-claro); color: var(--azul); font-weight: 600; }
+  .ajustes select { width: 100%; }
+  .ajustes h3 { font-size: 15px; margin: 0 0 8px; grid-column: 1 / -1; }
+  .gratis { color: var(--verde); font-weight: 600; }
   .tarifas input.cambiado { background: var(--amarillo); }
   .tarifas tr.nuevo td { background: #eef7f1; }
   .contador { font-size: 13px; color: var(--suave); }
@@ -119,7 +125,7 @@
       <div class="tarjeta">
         <h2>1. Destino</h2>
         <label for="buscar-destino">Código postal o localidad</label>
-        <input id="buscar-destino" placeholder="Ej: 8324 o Cipolletti" autocomplete="off">
+        <input id="buscar-destino" placeholder="Ej: 5016, Lanús o Cipolletti" autocomplete="off">
         <div id="sugerencias" class="sugerencias oculto"></div>
         <div id="destino-elegido" class="destino-elegido oculto"></div>
         <div id="destino-no" class="aviso error-caja oculto" style="margin-top:10px"></div>
@@ -127,11 +133,7 @@
         <h2 style="margin-top:22px">2. Tanques</h2>
         <div id="lineas"></div>
         <button class="btn" id="agregar-linea">+ Agregar tanque</button>
-        <div style="margin-top:16px">
-          <label style="display:flex;gap:8px;align-items:center;color:var(--texto);font-size:14px">
-            <input type="checkbox" id="con-bonif" checked> <span>Aplicar bonificación (<span id="bonif-txt"></span> por tanque)</span>
-          </label>
-        </div>
+        <p class="nota">Los precios de envío ya tienen el descuento aplicado: es lo que paga el cliente.</p>
       </div>
 
       <div class="tarjeta" id="resultado">
@@ -139,12 +141,11 @@
         <p class="nota" id="resultado-vacio">Elegí un destino para ver el precio del envío.</p>
         <div id="resultado-lleno" class="oculto">
           <table class="detalle">
-            <thead><tr><th>Tanque</th><th>Tarifa flete</th><th>Bonif.</th><th>Cliente c/u</th><th>Subtotal</th></tr></thead>
+            <thead><tr><th>Tanque</th><th>Tamaño</th><th>Envío c/u</th><th>Subtotal</th></tr></thead>
             <tbody id="detalle"></tbody>
           </table>
           <div class="total"><span>El cliente paga</span><span class="monto" id="total"></span></div>
-          <div class="resumen-chico"><span>Flete total (tarifa)</span><span id="total-flete"></span></div>
-          <div class="resumen-chico"><span>Bonifica Factumplast</span><span id="total-bonif"></span></div>
+          <div class="resumen-chico"><span>Envío</span><span id="envio-nombre"></span></div>
           <div class="resumen-chico"><span>Plazo de entrega</span><span id="plazo"></span></div>
           <textarea id="mensaje" readonly></textarea>
           <div class="fila" style="margin-top:8px">
@@ -164,13 +165,17 @@
           <input id="filtro" placeholder="CP, localidad o provincia" style="width:100%">
         </div>
         <div>
+          <label for="filtro-zona">Zona</label>
+          <select id="filtro-zona"><option value="">Todas</option><option value="amba">CABA y GBA</option><option value="interior">Interior</option></select>
+        </div>
+        <div>
           <label for="filtro-prov">Provincia</label>
           <select id="filtro-prov"><option value="">Todas</option></select>
         </div>
-        <button class="btn" id="nuevo-destino">+ Destino</button>
+        <button class="btn" id="nuevo-destino">+ Zona</button>
         <button class="btn" id="abrir-ajuste">Ajuste masivo</button>
-        <button class="btn" id="abrir-importar">Importar CSV</button>
-        <button class="btn" id="exportar">Exportar CSV</button>
+        <button class="btn" id="abrir-importar">Importar ME1</button>
+        <button class="btn" id="exportar">Exportar ME1</button>
       </div>
 
       <div id="panel-ajuste" class="panel oculto">
@@ -178,22 +183,22 @@
         <div class="fila">
           <div><label for="aj-pct">Porcentaje</label><input id="aj-pct" type="number" step="0.1" placeholder="Ej: 8 o -5" style="width:120px"></div>
           <div><label for="aj-alcance">Aplicar a</label>
-            <select id="aj-alcance"><option value="filtro">Los destinos filtrados</option><option value="todos">Todos los destinos</option></select></div>
+            <select id="aj-alcance"><option value="filtro">Las zonas filtradas</option><option value="todos">Todas las zonas</option></select></div>
           <div><label for="aj-redondeo">Redondeo</label>
-            <select id="aj-redondeo"><option value="1">Sin redondear</option><option value="100">A $100</option><option value="1000">A $1.000</option></select></div>
+            <select id="aj-redondeo"><option value="1">Sin redondear</option><option value="100">A $100</option><option value="1000">A $1.000</option><option value="5000">A $5.000</option></select></div>
         </div>
-        <div style="margin-top:12px"><label>Capacidades</label><div class="caps-check" id="aj-caps"></div></div>
+        <div style="margin-top:12px"><label>Tamaños</label><div class="caps-check" id="aj-grupos"></div></div>
         <div class="fila" style="margin-top:12px">
           <button class="btn primario" id="aj-aplicar">Aplicar</button>
           <button class="btn" id="aj-cerrar">Cerrar</button>
           <span class="nota" id="aj-info"></span>
         </div>
-        <p class="nota" style="margin-bottom:0">Se aplica en la tabla. Para que llegue al checkout, después tocá "Guardar y publicar".</p>
+        <p class="nota" style="margin-bottom:0">Los envíos gratis ($0) quedan en $0. Se aplica en la tabla; para que llegue al checkout, después tocá "Guardar y publicar".</p>
       </div>
 
       <div id="panel-importar" class="panel oculto">
-        <h2>Importar desde la planilla</h2>
-        <p class="nota" style="margin-top:0">En la planilla Factumplast abrí la pestaña "Destinos Interior" y hacé Archivo &gt; Descargar &gt; CSV. Columnas que lee: CP, PROVINCIA, DESTINO y una por capacidad (300L, 400L…). Reemplaza todas las tarifas de la tabla.</p>
+        <h2>Importar la hoja "Tarifas ME1"</h2>
+        <p class="nota" style="margin-top:0">En la planilla de códigos postales abrí la pestaña "Tarifas ME1" y hacé Archivo &gt; Descargar &gt; CSV. Es el mismo formato que sube Mercado Libre: CP Inicio, CP Fin, Peso Mínimo, Peso Máximo, Valor Flete Peso y Plazo. Los nombres de las localidades se mantienen de la tabla actual. Reemplaza todas las zonas.</p>
         <div class="fila">
           <input type="file" id="archivo-csv" accept=".csv,text/csv">
           <button class="btn" id="imp-cerrar">Cerrar</button>
@@ -206,7 +211,7 @@
 
       <div class="fila" style="justify-content:space-between;margin-bottom:6px">
         <span class="contador" id="contador"></span>
-        <span class="nota">Celda vacía = no llegamos con esa capacidad. Amarillo = cambiado sin guardar.</span>
+        <span class="nota">Vacío = no llegamos con ese tamaño. $0 = gratis. Amarillo = cambiado sin guardar.</span>
       </div>
       <div class="tabla-caja">
         <table class="tarifas">
@@ -220,17 +225,13 @@
   <!-- ============ AJUSTES ============ -->
   <section id="tab-ajustes" class="oculto">
     <div class="tarjeta">
-      <h2>Ajustes del envío al interior</h2>
-      <div class="ajustes">
-        <div><label for="cfg-bonif">Bonificación por tanque ($)</label><input id="cfg-bonif" type="number" min="0" step="1">
-          <p class="nota">Lo que pone Factumplast. Se resta de la tarifa de cada tanque.</p></div>
-        <div><label for="cfg-dmin">Entrega: días hábiles mínimo</label><input id="cfg-dmin" type="number" min="0" step="1"></div>
-        <div><label for="cfg-dmax">Entrega: días hábiles máximo</label><input id="cfg-dmax" type="number" min="0" step="1"></div>
-        <div><label for="cfg-nombre">Nombre del envío en el checkout</label><input id="cfg-nombre">
-          <p class="nota">Se muestra como "<span id="cfg-ejemplo"></span>".</p></div>
-        <div><label for="cfg-caps">Capacidades (litros, separadas por coma)</label><input id="cfg-caps">
-          <p class="nota">Para cotizar 2000 L al interior, agregá 2000 y cargá sus precios en Tarifas.</p></div>
-      </div>
+      <h2>Envíos</h2>
+      <div class="ajustes" id="cfg-envios"></div>
+    </div>
+    <div class="tarjeta">
+      <h2>Tamaños de tanque</h2>
+      <p class="nota" style="margin-top:0">Cada tamaño tiene un precio por zona. Son los mismos tramos de peso que "Tarifas ME1" de Mercado Libre. Un tanque que no está en ningún tamaño (por ejemplo 2000 L) no se cotiza.</p>
+      <div class="ajustes" id="cfg-grupos"></div>
     </div>
   </section>
 </main>
@@ -247,10 +248,16 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const pesos = (n) => '$' + Math.round(n).toLocaleString('es-AR');
+const litrosTxt = (l) => Number(l).toLocaleString('es-AR') + ' L';
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
 const clonar = (o) => JSON.parse(JSON.stringify(o));
+const escapar = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const titulo = (s) => String(s).toLowerCase().replace(/(^|[\s(./-])\p{L}/gu, (m) => m.toUpperCase());
+const GRUPOS = ['chico', 'mediano', 'grande'];
+const TIPOS = { amba: 'CABA y GBA', interior: 'Interior' };
 
-let T = {}, C = {}, orig = { tarifas: {}, config: {} }, guardaEnGitHub = false;
+// Z: zonas en edición (cada una con _id), C: configuración en edición. orig: lo guardado.
+let Z = [], C = {}, orig = { zonas: new Map(), config: '' }, sigId = 1;
 
 // ---------------------------------------------------------------- carga
 async function api(metodo, url, cuerpo) {
@@ -261,13 +268,19 @@ async function api(metodo, url, cuerpo) {
   return d;
 }
 
+function tomar(d) {
+  sigId = 1;
+  Z = d.zonas.map((z) => ({ ...z, _id: sigId++ }));
+  C = clonar(d.config);
+  orig = { zonas: new Map(Z.map((z) => [z._id, JSON.stringify(sinId(z))])), config: JSON.stringify(C) };
+}
+const sinId = (z) => { const { _id, ...resto } = z; return resto; };
+
 async function cargar() {
   const d = await api('GET', '/admin/api/datos');
-  orig = { tarifas: d.tarifas, config: d.config };
-  T = clonar(d.tarifas); C = clonar(d.config);
-  guardaEnGitHub = d.guarda_en_github;
+  tomar(d);
   $('cargando').classList.add('oculto');
-  if (!guardaEnGitHub) {
+  if (!d.guarda_en_github) {
     $('cargando').className = 'aviso error-caja';
     $('cargando').textContent = 'Falta configurar GITHUB_TOKEN en Render: podés cotizar y editar, pero no guardar cambios.';
   }
@@ -275,9 +288,7 @@ async function cargar() {
   mostrarTab(location.hash.slice(1) || 'cotizar');
 }
 
-function pintarTodo() {
-  pintarAjustes(); pintarFiltroProv(); pintarTabla(); pintarCotizacion(); actualizarBarra();
-}
+function pintarTodo() { pintarAjustes(); pintarFiltroProv(); pintarTabla(); pintarCotizacion(); actualizarBarra(); }
 
 // ---------------------------------------------------------------- pestañas
 function mostrarTab(t) {
@@ -292,53 +303,56 @@ $('salir').addEventListener('click', async () => { await api('POST', '/admin/log
 
 // ---------------------------------------------------------------- cambios
 function contarCambios() {
-  let precios = 0, nuevos = 0, quitados = 0, datos = 0;
-  for (const cp of Object.keys(T)) {
-    const o = orig.tarifas[cp];
-    if (!o) { nuevos++; continue; }
-    if (o.provincia !== T[cp].provincia || o.localidad !== T[cp].localidad) datos++;
-    const caps = new Set([...Object.keys(o.tarifas), ...Object.keys(T[cp].tarifas)]);
-    for (const l of caps) if ((o.tarifas[l] || null) !== (T[cp].tarifas[l] || null)) precios++;
+  let cambiadas = 0, nuevas = 0;
+  const vivas = new Set();
+  for (const z of Z) {
+    vivas.add(z._id);
+    const o = orig.zonas.get(z._id);
+    if (o === undefined) nuevas++;
+    else if (o !== JSON.stringify(sinId(z))) cambiadas++;
   }
-  for (const cp of Object.keys(orig.tarifas)) if (!T[cp]) quitados++;
-  const config = JSON.stringify(C) !== JSON.stringify(orig.config);
-  return { precios, nuevos, quitados, datos, config, total: precios + nuevos + quitados + datos + (config ? 1 : 0) };
+  let quitadas = 0;
+  for (const id of orig.zonas.keys()) if (!vivas.has(id)) quitadas++;
+  const config = JSON.stringify(C) !== orig.config;
+  return { cambiadas, nuevas, quitadas, config, total: cambiadas + nuevas + quitadas + (config ? 1 : 0) };
 }
 
 function actualizarBarra() {
   const c = contarCambios();
   $('guardar-barra').classList.toggle('oculto', c.total === 0);
   $('aviso-sin-guardar').classList.toggle('oculto', c.total === 0);
+  const p = (n, s, pl) => `${n} ${n > 1 ? pl : s}`;
   const partes = [];
-  if (c.precios) partes.push(`${c.precios} precio${c.precios > 1 ? 's' : ''}`);
-  if (c.nuevos) partes.push(`${c.nuevos} destino${c.nuevos > 1 ? 's' : ''} nuevo${c.nuevos > 1 ? 's' : ''}`);
-  if (c.quitados) partes.push(`${c.quitados} destino${c.quitados > 1 ? 's' : ''} quitado${c.quitados > 1 ? 's' : ''}`);
-  if (c.datos) partes.push(`${c.datos} dato${c.datos > 1 ? 's' : ''} de destino`);
+  if (c.cambiadas) partes.push(p(c.cambiadas, 'zona cambiada', 'zonas cambiadas'));
+  if (c.nuevas) partes.push(p(c.nuevas, 'zona nueva', 'zonas nuevas'));
+  if (c.quitadas) partes.push(p(c.quitadas, 'zona quitada', 'zonas quitadas'));
   if (c.config) partes.push('ajustes');
   $('cambios-txt').textContent = 'Sin guardar: ' + partes.join(', ');
 }
 window.addEventListener('beforeunload', (e) => { if (contarCambios().total) { e.preventDefault(); e.returnValue = ''; } });
 
-$('descartar').addEventListener('click', () => {
+$('descartar').addEventListener('click', async () => {
   if (!confirm('¿Descartar todos los cambios sin guardar?')) return;
-  T = clonar(orig.tarifas); C = clonar(orig.config); pintarTodo();
+  tomar(await api('GET', '/admin/api/datos')); pintarTodo();
 });
 
 $('guardar').addEventListener('click', async () => {
-  const sinCP = Object.keys(T).filter((cp) => cp.startsWith('nuevo-'));
-  if (sinCP.length) { mostrarTab('tarifas'); toast('Hay un destino nuevo sin código postal. Completalo o quitalo antes de guardar.', 'error'); return; }
+  const sinDatos = Z.filter((z) => !/^\d{4}$/.test(z.desde || '') || !z.localidad || !z.provincia);
+  if (sinDatos.length) {
+    mostrarTab('tarifas'); $('filtro').value = ''; $('filtro-zona').value = ''; $('filtro-prov').value = ''; pintarTabla();
+    toast(`Hay ${sinDatos.length} zona${sinDatos.length > 1 ? 's' : ''} sin CP, provincia o localidad (arriba de todo en la tabla). Completalas o quitalas antes de guardar.`, 'error');
+    return;
+  }
   const b = $('guardar');
   b.disabled = true; b.textContent = 'Guardando…';
   try {
-    const r = await api('PUT', '/admin/api/datos', { tarifas: T, config: C, nota: $('nota-guardado').value });
-    const d = await api('GET', '/admin/api/datos');
-    orig = { tarifas: d.tarifas, config: d.config };
-    T = clonar(d.tarifas); C = clonar(d.config);
+    const r = await api('PUT', '/admin/api/datos', { zonas: Z.map(sinId), config: C, nota: $('nota-guardado').value });
+    tomar(await api('GET', '/admin/api/datos'));
     $('nota-guardado').value = '';
     pintarTodo();
-    toast(`Guardado. El checkout ya usa las tarifas nuevas (${r.destinos} destinos). <a href="${r.commit}" target="_blank" rel="noopener">Ver cambio</a>`, 'ok');
+    toast(`Guardado. El checkout ya usa las tarifas nuevas (${r.zonas} zonas). <a href="${r.commit}" target="_blank" rel="noopener">Ver cambio</a>`, 'ok');
   } catch (e) {
-    toast(e.message, 'error');
+    toast(escapar(e.message), 'error');
   } finally {
     b.disabled = false; b.textContent = 'Guardar y publicar';
   }
@@ -350,54 +364,58 @@ function toast(html, tipo) {
   clearTimeout(toast.t); toast.t = setTimeout(() => (t.innerHTML = ''), tipo === 'ok' ? 8000 : 12000);
 }
 
+// ---------------------------------------------------------------- utilidades de zonas
+const todosLosLitros = () => GRUPOS.flatMap((g) => C.grupos[g].litros).sort((a, b) => a - b);
+const grupoDe = (litros) => GRUPOS.find((g) => C.grupos[g].litros.includes(String(litros))) || null;
+const zonaDeCP = (cp) => Z.find((z) => Number(z.desde) <= Number(cp) && Number(cp) <= Number(z.hasta)) || null;
+const rangoTxt = (z) => z.desde === z.hasta ? `CP ${z.desde}` : `CP ${z.desde} a ${z.hasta}`;
+
 // ---------------------------------------------------------------- cotizar
-let destinoCP = null;
+let zonaElegida = null, cpElegido = '';
 let lineas = [{ litros: '1000', cantidad: 1 }];
-
-function etiquetaDestino(cp) { const d = T[cp]; return `${cp} · ${d.localidad} (${d.provincia})`; }
-
-function buscarDestinos(q) {
-  const n = norm(q);
-  if (!n) return [];
-  const res = [];
-  for (const cp of Object.keys(T)) {
-    const d = T[cp];
-    const texto = `${cp} ${norm(d.localidad)} ${norm(d.provincia)}`;
-    if (cp.startsWith(n) || norm(d.localidad).includes(n) || texto.includes(n)) res.push(cp);
-  }
-  return res.sort((a, b) => T[a].localidad.localeCompare(T[b].localidad)).slice(0, 30);
-}
 
 $('buscar-destino').addEventListener('input', () => {
   const q = $('buscar-destino').value;
   const cp4 = (q.match(/\d{4}/) || [])[0];
-  if (cp4 && T[cp4]) { elegirDestino(cp4); return; }
-  destinoCP = null;
-  const res = buscarDestinos(q);
+  zonaElegida = null;
+  if (cp4) {
+    const z = zonaDeCP(cp4);
+    if (z) { elegir(z, cp4); return; }
+  }
+  const n = norm(q);
+  const res = n.length < 2 || cp4 ? [] : Z.filter((z) => norm(z.localidad).includes(n) || norm(z.provincia).includes(n) || z.desde.startsWith(n))
+    .sort((a, b) => a.localidad.localeCompare(b.localidad)).slice(0, 30);
   const s = $('sugerencias');
-  s.innerHTML = res.map((cp) => `<button data-cp="${cp}">${escapar(etiquetaDestino(cp))}</button>`).join('');
+  s.innerHTML = res.map((z) => `<button data-id="${z._id}">${escapar(z.localidad)} (${escapar(z.provincia)}) · ${rangoTxt(z)}</button>`).join('');
   s.classList.toggle('oculto', res.length === 0);
-  $('destino-no').classList.toggle('oculto', !(q.trim().length >= 3 && res.length === 0));
+  const sinResultado = cp4 || (n.length >= 3 && res.length === 0);
+  $('destino-no').classList.toggle('oculto', !sinResultado);
   $('destino-no').textContent = cp4
-    ? `El CP ${cp4} no está en las tarifas al interior: el checkout no le ofrece envío. Probá buscar por localidad o una ciudad cercana.`
-    : 'No encuentro esa localidad en las tarifas. Probá con el CP o una ciudad cercana.';
+    ? `El CP ${cp4} no está en ninguna zona: el checkout no le ofrece envío. Probá buscar por localidad o una ciudad cercana.`
+    : 'No encuentro esa localidad. Probá con el CP o una ciudad cercana.';
   $('destino-elegido').classList.add('oculto');
-  pintarCotizacion();
+  calcular();
 });
-$('sugerencias').addEventListener('click', (e) => { const cp = e.target.closest('button')?.dataset.cp; if (cp) elegirDestino(cp); });
+$('sugerencias').addEventListener('click', (e) => {
+  const id = Number(e.target.closest('button')?.dataset.id);
+  const z = Z.find((x) => x._id === id);
+  if (z) { $('buscar-destino').value = z.desde; elegir(z, z.desde); }
+});
 
-function elegirDestino(cp) {
-  destinoCP = cp;
-  $('buscar-destino').value = cp;
+function elegir(z, cp) {
+  zonaElegida = z; cpElegido = cp;
   $('sugerencias').classList.add('oculto');
   $('destino-no').classList.add('oculto');
-  $('destino-elegido').textContent = `${T[cp].localidad}, ${T[cp].provincia} (CP ${cp})`;
+  $('destino-elegido').innerHTML = `${escapar(z.localidad)}, ${escapar(z.provincia)} (CP ${cp}) <span class="chip">${TIPOS[z.tipo]}</span>`;
   $('destino-elegido').classList.remove('oculto');
-  pintarCotizacion();
+  calcular();
 }
 
 function pintarLineas() {
-  const opciones = C.capacidades.map((l) => `<option value="${l}">Tanque ${Number(l).toLocaleString('es-AR')} L</option>`).join('');
+  const litros = todosLosLitros();
+  lineas = lineas.filter((l) => litros.includes(l.litros));
+  if (!lineas.length) lineas = [{ litros: litros.includes('1000') ? '1000' : litros[0], cantidad: 1 }];
+  const opciones = litros.map((l) => `<option value="${l}">Tanque ${litrosTxt(l)}</option>`).join('');
   $('lineas').innerHTML = lineas.map((ln, i) => `
     <div class="linea">
       <select data-i="${i}" data-campo="litros">${opciones}</select>
@@ -415,139 +433,147 @@ $('lineas').addEventListener('click', (e) => {
   const i = e.target.dataset.quitar; if (i === undefined) return;
   lineas.splice(i, 1); pintarCotizacion();
 });
-$('agregar-linea').addEventListener('click', () => { lineas.push({ litros: C.capacidades.includes('1000') ? '1000' : C.capacidades[0], cantidad: 1 }); pintarCotizacion(); });
-$('con-bonif').addEventListener('change', calcular);
+$('agregar-linea').addEventListener('click', () => { lineas.push({ litros: todosLosLitros().includes('1000') ? '1000' : todosLosLitros()[0], cantidad: 1 }); pintarCotizacion(); });
 
 function pintarCotizacion() {
-  lineas = lineas.filter((l) => C.capacidades.includes(l.litros));
-  if (!lineas.length) lineas = [{ litros: C.capacidades[0], cantidad: 1 }];
-  if (destinoCP && !T[destinoCP]) { destinoCP = null; $('destino-elegido').classList.add('oculto'); }
-  $('bonif-txt').textContent = pesos(C.bonificacion);
+  if (zonaElegida && !Z.includes(zonaElegida)) { zonaElegida = null; $('destino-elegido').classList.add('oculto'); }
   pintarLineas(); calcular();
 }
 
 function calcular() {
-  const vacio = !destinoCP;
-  $('resultado-vacio').classList.toggle('oculto', !vacio);
-  $('resultado-lleno').classList.toggle('oculto', vacio);
-  if (vacio) return;
-  const d = T[destinoCP];
-  const bonif = $('con-bonif').checked ? C.bonificacion : 0;
-  let total = 0, flete = 0, totalBonif = 0, faltan = [];
+  const z = zonaElegida;
+  $('resultado-vacio').classList.toggle('oculto', Boolean(z));
+  $('resultado-lleno').classList.toggle('oculto', !z);
+  if (!z) return;
+  let total = 0; const faltan = [];
   $('detalle').innerHTML = lineas.map((ln) => {
-    const nombre = `${ln.cantidad} × ${Number(ln.litros).toLocaleString('es-AR')} L`;
-    const tarifa = d.tarifas[ln.litros];
-    if (!tarifa) { faltan.push(ln.litros); return `<tr><td>${nombre}</td><td colspan="4" class="no-llega">No llegamos con esta capacidad</td></tr>`; }
-    const unit = Math.max(tarifa - bonif, 0);
-    const sub = unit * ln.cantidad;
-    total += sub; flete += tarifa * ln.cantidad; totalBonif += (tarifa - unit) * ln.cantidad;
-    return `<tr><td>${nombre}</td><td>${pesos(tarifa)}</td><td>−${pesos(tarifa - unit)}</td><td>${pesos(unit)}</td><td>${pesos(sub)}</td></tr>`;
+    const nombre = `${ln.cantidad} × ${litrosTxt(ln.litros)}`;
+    const g = grupoDe(ln.litros);
+    const precio = g ? z.precios[g] : null;
+    if (precio === null || precio === undefined) { faltan.push(ln.litros); return `<tr><td>${nombre}</td><td colspan="3" class="no-llega">No llegamos con este tamaño</td></tr>`; }
+    const porPedido = C.envios[z.tipo].cobro === 'por_pedido';
+    total = porPedido ? Math.max(total, precio) : total + precio * ln.cantidad;
+    const fmt = (v) => v === 0 ? '<span class="gratis">Gratis</span>' : pesos(v);
+    return `<tr><td>${nombre}</td><td>${escapar(C.grupos[g].nombre.split(' (')[0])}</td><td>${fmt(precio)}</td><td>${porPedido ? '—' : fmt(precio * ln.cantidad)}</td></tr>`;
   }).join('');
-  $('total').textContent = faltan.length ? '—' : pesos(total);
-  $('total-flete').textContent = pesos(flete);
-  $('total-bonif').textContent = pesos(totalBonif);
-  const plazo = `${C.dias_min} a ${C.dias_max} días hábiles`;
+  const envio = C.envios[z.tipo];
+  $('total').innerHTML = faltan.length ? '—' : total === 0 ? '<span class="gratis">Gratis</span>' : pesos(total);
+  $('envio-nombre').textContent = envio.nombre;
+  const plazo = envio.dias_min === envio.dias_max
+    ? (envio.dias_max === 1 ? '24 hs hábiles' : `${envio.dias_max} días hábiles`)
+    : `${envio.dias_min} a ${envio.dias_max} días hábiles`;
   $('plazo').textContent = plazo;
-  const tanques = lineas.map((l) => `${l.cantidad > 1 ? l.cantidad + ' tanques' : '1 tanque'} de ${Number(l.litros).toLocaleString('es-AR')} litros`).join(' y ');
+  const tanques = lineas.map((l) => `${l.cantidad > 1 ? l.cantidad + ' tanques' : '1 tanque'} de ${litrosTxt(l.litros).replace(' L', ' litros')}`).join(' y ');
+  const lugar = z.tipo === 'amba' ? titulo(z.localidad) : `${titulo(z.localidad)}, ${titulo(z.provincia)}`;
   $('mensaje').value = faltan.length
-    ? `Hola! Por ahora no tenemos envío a ${titulo(d.localidad)} para el tanque de ${faltan.map((l) => Number(l).toLocaleString('es-AR')).join(' y ')} litros.`
-    : `Hola! El envío de ${tanques} a ${titulo(d.localidad)}, ${titulo(d.provincia)} (CP ${destinoCP}) por ${C.nombre_envio} sale ${pesos(total)}. Llega en ${plazo} desde que se despacha.`;
+    ? `Hola! Por ahora no tenemos envío a ${titulo(z.localidad)} para el tanque de ${faltan.map((l) => litrosTxt(l).replace(' L', '')).join(' y ')} litros.`
+    : total === 0
+      ? `Hola! El envío de ${tanques} a ${lugar} (CP ${cpElegido}) es sin cargo. Llega en ${plazo}.`
+      : `Hola! El envío de ${tanques} a ${lugar} (CP ${cpElegido}) por ${envio.nombre} sale ${pesos(total)}. Llega en ${plazo}${z.tipo === 'interior' ? ' desde que se despacha' : ''}.`;
 }
 $('copiar').addEventListener('click', async () => {
   await navigator.clipboard.writeText($('mensaje').value);
   $('copiar').textContent = '¡Copiado!'; setTimeout(() => ($('copiar').textContent = 'Copiar mensaje para el cliente'), 1800);
 });
-const titulo = (s) => String(s).toLowerCase().replace(/(^|[\s(.-])\p{L}/gu, (m) => m.toUpperCase());
-const escapar = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------------------------------------------------------------- tarifas
-let nuevosCP = []; // filas agregadas a mano todavía sin CP definitivo (claves temporales)
-
 function pintarFiltroProv() {
-  const provs = [...new Set(Object.values(T).map((d) => d.provincia))].sort();
+  const provs = [...new Set(Z.map((z) => z.provincia).filter(Boolean))].sort();
   const sel = $('filtro-prov'), actual = sel.value;
   sel.innerHTML = '<option value="">Todas</option>' + provs.map((p) => `<option>${escapar(p)}</option>`).join('');
   sel.value = provs.includes(actual) ? actual : '';
 }
 
-function filtrados() {
-  const q = norm($('filtro').value), prov = $('filtro-prov').value;
-  return Object.keys(T).filter((cp) => {
-    const d = T[cp];
-    if (prov && d.provincia !== prov) return false;
-    return !q || cp.includes(q) || norm(d.localidad).includes(q) || norm(d.provincia).includes(q);
+function filtradas() {
+  const q = norm($('filtro').value), prov = $('filtro-prov').value, tipo = $('filtro-zona').value;
+  const cp4 = (q.match(/^\d{4}$/) || [])[0];
+  return Z.filter((z) => {
+    if (prov && z.provincia !== prov) return false;
+    if (tipo && z.tipo !== tipo) return false;
+    if (!q) return true;
+    if (cp4) return Number(z.desde) <= Number(cp4) && Number(cp4) <= Number(z.hasta);
+    return z.desde.startsWith(q) || norm(z.localidad).includes(q) || norm(z.provincia).includes(q);
   }).sort((a, b) => {
-    const na = a.startsWith('nuevo-'), nb = b.startsWith('nuevo-');
+    const na = !orig.zonas.has(a._id), nb = !orig.zonas.has(b._id);
     if (na !== nb) return na ? -1 : 1;
-    return T[a].provincia.localeCompare(T[b].provincia) || T[a].localidad.localeCompare(T[b].localidad);
+    return Number(a.desde) - Number(b.desde);
   });
 }
 
 function pintarTabla() {
-  $('thead').innerHTML = '<tr><th>CP</th><th>Provincia</th><th>Localidad</th>' +
-    C.capacidades.map((l) => `<th style="text-align:right">${Number(l).toLocaleString('es-AR')} L</th>`).join('') + '<th></th></tr>';
-  const lista = filtrados();
-  $('tbody').innerHTML = lista.map((cp) => {
-    const d = T[cp], o = orig.tarifas[cp];
-    const cambiado = (l) => o && (o.tarifas[l] || null) !== (d.tarifas[l] || null) ? ' cambiado' : '';
-    const cpVisible = cp.startsWith('nuevo-') ? '' : cp;
-    return `<tr data-cp="${cp}" class="${o ? '' : 'nuevo'}">
-      <td><input class="cp" data-campo="cp" value="${cpVisible}" maxlength="4" inputmode="numeric" placeholder="CP"></td>
-      <td><input data-campo="provincia" value="${escapar(d.provincia)}"></td>
-      <td><input data-campo="localidad" value="${escapar(d.localidad)}"></td>
-      ${C.capacidades.map((l) => `<td><input class="num${cambiado(l)}" data-litros="${l}" type="number" min="0" step="1" value="${d.tarifas[l] ?? ''}"></td>`).join('')}
-      <td><button class="quitar" data-borrar="${cp}" title="Quitar destino">×</button></td>
+  $('thead').innerHTML = '<tr><th>CP desde</th><th>CP hasta</th><th>Provincia</th><th>Localidad</th><th>Zona</th>' +
+    GRUPOS.map((g) => `<th style="text-align:right" title="${escapar(C.grupos[g].litros.map(litrosTxt).join(', '))}">${escapar(C.grupos[g].nombre.split(' (')[0])}<br><span style="font-weight:400">${C.grupos[g].litros.join('/')} L</span></th>`).join('') + '<th></th></tr>';
+  const lista = filtradas();
+  $('tbody').innerHTML = lista.map((z) => {
+    const o = orig.zonas.has(z._id) ? JSON.parse(orig.zonas.get(z._id)) : null;
+    const cambio = (v, ov) => o && v !== ov ? ' cambiado' : '';
+    return `<tr data-id="${z._id}" class="${o ? '' : 'nuevo'}">
+      <td><input class="cp${cambio(z.desde, o?.desde)}" data-campo="desde" value="${escapar(z.desde)}" maxlength="4" inputmode="numeric" placeholder="CP"></td>
+      <td><input class="cp${cambio(z.hasta, o?.hasta)}" data-campo="hasta" value="${escapar(z.hasta)}" maxlength="4" inputmode="numeric" placeholder="CP"></td>
+      <td><input data-campo="provincia" value="${escapar(z.provincia)}"></td>
+      <td><input data-campo="localidad" value="${escapar(z.localidad)}"></td>
+      <td><select data-campo="tipo">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}" ${z.tipo === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
+      ${GRUPOS.map((g) => `<td><input class="num${cambio(z.precios[g], o?.precios[g])}" data-grupo="${g}" type="number" min="0" step="1" value="${z.precios[g] ?? ''}"></td>`).join('')}
+      <td><button class="quitar" data-borrar="${z._id}" title="Quitar zona">×</button></td>
     </tr>`;
   }).join('');
-  const total = Object.keys(T).length;
-  $('contador').textContent = lista.length === total ? `${total} destinos` : `Mostrando ${lista.length} de ${total} destinos`;
-  $('aj-info').textContent = `Filtrados: ${lista.length} destinos`;
+  $('contador').textContent = lista.length === Z.length ? `${Z.length} zonas` : `Mostrando ${lista.length} de ${Z.length} zonas`;
+  $('aj-info').textContent = `Filtradas: ${lista.length} zonas`;
 }
 
-$('filtro').addEventListener('input', pintarTabla);
-$('filtro-prov').addEventListener('change', pintarTabla);
+['filtro', 'filtro-prov', 'filtro-zona'].forEach((id) => $(id).addEventListener(id === 'filtro' ? 'input' : 'change', pintarTabla));
 
 $('tbody').addEventListener('change', (e) => {
   const tr = e.target.closest('tr'); if (!tr) return;
-  const cp = tr.dataset.cp, campo = e.target.dataset.campo;
-  if (e.target.dataset.litros) {
-    const v = parseInt(e.target.value, 10);
-    if (v > 0) T[cp].tarifas[e.target.dataset.litros] = v; else delete T[cp].tarifas[e.target.dataset.litros];
-    const o = orig.tarifas[cp];
-    e.target.classList.toggle('cambiado', Boolean(o) && (o.tarifas[e.target.dataset.litros] || null) !== (T[cp].tarifas[e.target.dataset.litros] || null));
-  } else if (campo === 'cp') {
-    const nuevo = e.target.value.trim();
-    if (nuevo === cp) return;
-    if (!/^\d{4}$/.test(nuevo)) { toast('El CP tiene que tener 4 números', 'error'); e.target.value = cp.startsWith('nuevo-') ? '' : cp; return; }
-    if (T[nuevo]) { toast(`El CP ${nuevo} ya existe (${T[nuevo].localidad})`, 'error'); e.target.value = cp.startsWith('nuevo-') ? '' : cp; return; }
-    T[nuevo] = T[cp]; delete T[cp];
-    pintarTabla();
+  const z = Z.find((x) => x._id === Number(tr.dataset.id));
+  const campo = e.target.dataset.campo, grupo = e.target.dataset.grupo;
+  if (grupo) {
+    const v = e.target.value.trim();
+    z.precios[grupo] = v === '' ? null : Math.max(0, parseInt(v, 10) || 0);
+  } else if (campo === 'desde' || campo === 'hasta') {
+    const v = e.target.value.trim();
+    if (!/^\d{4}$/.test(v)) { toast('El CP tiene que tener 4 números', 'error'); e.target.value = z[campo]; return; }
+    const desde = campo === 'desde' ? v : z.desde, hasta = campo === 'hasta' ? v : (z.hasta && Number(z.hasta) >= Number(v) ? z.hasta : v);
+    if (Number(hasta) < Number(desde)) { toast('El "CP hasta" no puede ser menor que el "CP desde"', 'error'); e.target.value = z[campo]; return; }
+    const pisa = Z.find((x) => x !== z && x.desde && Number(x.desde) <= Number(hasta) && Number(desde) <= Number(x.hasta));
+    if (pisa) { toast(`Se pisa con ${escapar(pisa.localidad)} (${rangoTxt(pisa)})`, 'error'); e.target.value = z[campo]; return; }
+    z.desde = desde; z.hasta = hasta;
+  } else if (campo === 'tipo') {
+    z.tipo = e.target.value;
   } else {
-    T[cp][campo] = e.target.value.trim().toUpperCase();
-    e.target.value = T[cp][campo];
+    z[campo] = e.target.value.trim().toUpperCase();
+    e.target.value = z[campo];
     if (campo === 'provincia') pintarFiltroProv();
   }
+  // Se marca solo la fila, sin volver a dibujar la tabla (así no se pierde el foco al pasar de celda).
+  const o = orig.zonas.has(z._id) ? JSON.parse(orig.zonas.get(z._id)) : null;
+  tr.querySelectorAll('input').forEach((inp) => {
+    const actual = inp.dataset.grupo ? z.precios[inp.dataset.grupo] : z[inp.dataset.campo];
+    const antes = o ? (inp.dataset.grupo ? o.precios[inp.dataset.grupo] : o[inp.dataset.campo]) : actual;
+    if (inp.dataset.campo === 'desde' || inp.dataset.campo === 'hasta') inp.value = actual;
+    inp.classList.toggle('cambiado', Boolean(o) && actual !== antes);
+  });
   actualizarBarra();
 });
 
 $('tbody').addEventListener('click', (e) => {
-  const cp = e.target.dataset.borrar; if (!cp) return;
-  const d = T[cp];
-  if (!confirm(`¿Quitar ${d.localidad || 'este destino'}${cp.startsWith('nuevo-') ? '' : ' (CP ' + cp + ')'}? El checkout deja de ofrecer envío ahí.`)) return;
-  delete T[cp]; pintarTabla(); actualizarBarra();
+  const id = Number(e.target.dataset.borrar); if (!id) return;
+  const z = Z.find((x) => x._id === id);
+  if (!confirm(`¿Quitar ${z.localidad || 'esta zona'}${z.desde ? ' (' + rangoTxt(z) + ')' : ''}? El checkout deja de ofrecer envío ahí.`)) return;
+  Z = Z.filter((x) => x !== z); pintarTabla(); actualizarBarra();
 });
 
 $('nuevo-destino').addEventListener('click', () => {
-  const clave = 'nuevo-' + Date.now();
-  T[clave] = { provincia: $('filtro-prov').value || '', localidad: '', tarifas: {} };
+  const z = { _id: sigId++, desde: '', hasta: '', provincia: $('filtro-prov').value || '', localidad: '', tipo: $('filtro-zona').value || 'interior', plazo: null, precios: { chico: null, mediano: null, grande: null } };
+  Z.push(z);
   $('filtro').value = '';
   pintarTabla(); actualizarBarra();
-  $('tbody').querySelector(`tr[data-cp="${clave}"] input`).focus();
+  $('tbody').querySelector(`tr[data-id="${z._id}"] input`).focus();
 });
 
 // Ajuste masivo
 $('abrir-ajuste').addEventListener('click', () => {
-  $('aj-caps').innerHTML = C.capacidades.map((l) => `<label><input type="checkbox" value="${l}" checked> ${Number(l).toLocaleString('es-AR')} L</label>`).join('');
+  $('aj-grupos').innerHTML = GRUPOS.map((g) => `<label><input type="checkbox" value="${g}" checked> ${escapar(C.grupos[g].nombre)}</label>`).join('');
   $('panel-ajuste').classList.remove('oculto'); $('panel-importar').classList.add('oculto');
 });
 $('aj-cerrar').addEventListener('click', () => $('panel-ajuste').classList.add('oculto'));
@@ -555,26 +581,31 @@ $('aj-aplicar').addEventListener('click', () => {
   const pct = parseFloat($('aj-pct').value);
   if (!pct) { toast('Poné el porcentaje (ej: 8 para subir 8%, -5 para bajar 5%)', 'error'); return; }
   const red = Number($('aj-redondeo').value);
-  const caps = [...$('aj-caps').querySelectorAll('input:checked')].map((i) => i.value);
-  const cps = $('aj-alcance').value === 'todos' ? Object.keys(T) : filtrados();
-  if (!confirm(`¿${pct > 0 ? 'Subir' : 'Bajar'} ${Math.abs(pct)}% las tarifas de ${caps.length} capacidades en ${cps.length} destinos?`)) return;
+  const grupos = [...$('aj-grupos').querySelectorAll('input:checked')].map((i) => i.value);
+  const zs = $('aj-alcance').value === 'todos' ? Z : filtradas();
+  if (!confirm(`¿${pct > 0 ? 'Subir' : 'Bajar'} ${Math.abs(pct)}% los precios de ${grupos.length} tamaños en ${zs.length} zonas?`)) return;
   let n = 0;
-  for (const cp of cps) for (const l of caps) {
-    const v = T[cp].tarifas[l]; if (!v) continue;
-    T[cp].tarifas[l] = Math.max(Math.round((v * (1 + pct / 100)) / red) * red, 0); n++;
+  for (const z of zs) for (const g of grupos) {
+    const v = z.precios[g]; if (!v) continue;
+    z.precios[g] = Math.max(Math.round((v * (1 + pct / 100)) / red) * red, 0); n++;
   }
   pintarTabla(); actualizarBarra();
   toast(`Ajustados ${n} precios. Revisalos y tocá "Guardar y publicar".`, 'ok');
 });
 
-// Exportar / importar CSV
+// Exportar en formato "Tarifas ME1" (el que se sube a Mercado Libre)
 $('exportar').addEventListener('click', () => {
-  const filas = [['CP', 'PROVINCIA', 'DESTINO', ...C.capacidades.map((l) => l + 'L')]];
-  for (const cp of filtrados().filter((c) => !c.startsWith('nuevo-'))) filas.push([cp, T[cp].provincia, T[cp].localidad, ...C.capacidades.map((l) => T[cp].tarifas[l] ?? '')]);
-  const csv = filas.map((f) => f.map((v) => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(',')).join('\n');
+  const filas = [['CP Inicio', 'CP Fin', 'Peso Mínimo (kg)', 'Peso Máximo (kg)', 'Valor Flete Peso ($)', 'Valor p/ kg excedente ($)', 'Plazo (días hábiles)']];
+  for (const z of [...Z].filter((x) => x.desde).sort((a, b) => a.desde - b.desde)) {
+    for (const g of GRUPOS) {
+      if (z.precios[g] === null || z.precios[g] === undefined) continue;
+      filas.push([z.desde, z.hasta, C.grupos[g].peso_min, C.grupos[g].peso_max, z.precios[g], '', z.plazo ?? (z.tipo === 'amba' ? 1 : 4)]);
+    }
+  }
+  const csv = filas.map((f) => f.join(',')).join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
-  a.download = `tarifas-interior-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `tarifas-ME1-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
 });
 
@@ -599,34 +630,55 @@ let importado = null;
 $('archivo-csv').addEventListener('change', async () => {
   const f = $('archivo-csv').files[0]; if (!f) return;
   const [enc, ...filas] = parseCSV((await f.text()).replace(/^﻿/, ''));
-  const col = (n) => enc.findIndex((h) => norm(h) === n);
-  const iCP = col('CP'), iProv = col('PROVINCIA'), iDest = col('DESTINO') >= 0 ? col('DESTINO') : col('LOCALIDAD');
-  const caps = enc.map((h, i) => ({ m: h.trim().match(/^(\d{3,5})\s*L(TS?)?$/i), i })).filter((x) => x.m).map((x) => ({ litros: x.m[1], i: x.i }));
-  if (iCP < 0 || iDest < 0 || !caps.length) { toast('No encuentro las columnas CP, DESTINO y 300L/400L… en ese CSV', 'error'); return; }
-  const numero = (s) => { const d = String(s || '').replace(/\D/g, ''); return d ? Number(d) : null; };
-  const nuevo = {}; let repetidos = 0, sinPrecio = 0;
+  const col = (empieza) => enc.findIndex((h) => norm(h).startsWith(empieza));
+  const iIni = col('CP INICIO'), iFin = col('CP FIN'), iPmin = col('PESO MIN'), iPmax = col('PESO MAX'), iVal = col('VALOR FLETE'), iPlazo = col('PLAZO');
+  if ([iIni, iFin, iPmax, iVal].some((i) => i < 0)) { toast('No encuentro las columnas CP Inicio, CP Fin, Peso Máximo y Valor Flete Peso en ese CSV', 'error'); return; }
+  const numero = (s) => { const d = String(s ?? '').replace(/\D/g, ''); return d === '' ? null : Number(d); };
+  const grupoPorPeso = (kg) => GRUPOS.find((g) => C.grupos[g].peso_min <= kg && kg <= C.grupos[g].peso_max);
+  const porRango = new Map(); let sinGrupo = 0;
   for (const fila of filas) {
-    const cp = (String(fila[iCP] || '').match(/\d{4}/) || [])[0]; if (!cp) continue;
-    const t = {}; for (const { litros, i } of caps) { const n = numero(fila[i]); if (n) t[litros] = n; }
-    if (!Object.keys(t).length) { sinPrecio++; continue; }
-    if (nuevo[cp]) { repetidos++; continue; }
-    nuevo[cp] = { provincia: norm(fila[iProv] || ''), localidad: String(fila[iDest] || '').trim().toUpperCase(), tarifas: t };
+    const desde = (String(fila[iIni] || '').match(/\d{4}/) || [])[0], hasta = (String(fila[iFin] || '').match(/\d{4}/) || [])[0] || desde;
+    if (!desde) continue;
+    const g = grupoPorPeso(numero(fila[iPmax]) ?? -1);
+    if (!g) { sinGrupo++; continue; }
+    const k = desde + '-' + hasta;
+    if (!porRango.has(k)) porRango.set(k, { desde, hasta, plazo: iPlazo >= 0 ? numero(fila[iPlazo]) : null, precios: { chico: null, mediano: null, grande: null } });
+    porRango.get(k).precios[g] = numero(fila[iVal]);
   }
-  const capsNuevas = caps.map((c) => c.litros).filter((l) => !C.capacidades.includes(l));
-  const agregados = Object.keys(nuevo).filter((cp) => !T[cp]).length;
-  const quitados = Object.keys(T).filter((cp) => !nuevo[cp]).length;
-  let cambiados = 0;
-  for (const cp of Object.keys(nuevo)) if (T[cp]) for (const l of new Set([...Object.keys(nuevo[cp].tarifas), ...Object.keys(T[cp].tarifas)])) if ((nuevo[cp].tarifas[l] || null) !== (T[cp].tarifas[l] || null)) cambiados++;
-  importado = { tarifas: nuevo, capsNuevas };
-  $('imp-texto').innerHTML = `El archivo trae <b>${Object.keys(nuevo).length} destinos</b>: ${agregados} nuevos, ${quitados} que hoy están y se quitarían, ${cambiados} precios distintos.` +
-    (repetidos ? ` ${repetidos} CP repetidos (se usa el primero).` : '') + (sinPrecio ? ` ${sinPrecio} filas sin precio (no llegamos) se saltean.` : '') +
-    (capsNuevas.length ? ` Agrega las capacidades ${capsNuevas.join(', ')} L.` : '');
+  // Nombres y zona: de la zona actual que empieza en ese CP, o que lo contiene.
+  const nuevas = [...porRango.values()].map((r) => {
+    const ant = Z.find((z) => z.desde === r.desde) || zonaDeCP(r.desde);
+    const tipo = ant?.tipo || (r.plazo !== null && r.plazo <= 1 ? 'amba' : 'interior');
+    const caba = Number(r.desde) >= 1000 && Number(r.hasta) <= 1499;
+    return { ...r, provincia: ant?.provincia || (caba ? 'CABA' : ''), localidad: ant?.localidad || (caba ? 'CAPITAL FEDERAL' : ''), tipo };
+  }).sort((a, b) => a.desde - b.desde);
+  // CABA viene CP por CP: se junta en un solo rango si tiene los mismos precios.
+  const juntas = [];
+  for (const z of nuevas) {
+    const p = juntas[juntas.length - 1];
+    if (p && p.provincia === 'CABA' && z.provincia === 'CABA' && Number(z.desde) === Number(p.hasta) + 1 && JSON.stringify(p.precios) === JSON.stringify(z.precios)) p.hasta = z.hasta;
+    else juntas.push(z);
+  }
+  const clave = (z) => `${z.desde}-${z.hasta}`;
+  const antes = new Map(Z.map((z) => [clave(z), z]));
+  let agregadas = 0, cambiadas = 0;
+  for (const z of juntas) { const a = antes.get(clave(z)); if (!a) agregadas++; else if (JSON.stringify(a.precios) !== JSON.stringify(z.precios)) cambiadas++; }
+  const quitadas = Z.filter((z) => !juntas.some((x) => clave(x) === clave(z))).length;
+  const sinNombre = juntas.filter((z) => !z.localidad).length;
+  importado = juntas;
+  $('imp-texto').innerHTML = `El archivo trae <b>${juntas.length} zonas</b>: ${agregadas} nuevas o con otro rango de CP, ${quitadas} de las actuales no están, ${cambiadas} con precios distintos.` +
+    (sinNombre ? ` <b>${sinNombre} sin nombre de localidad</b>: vas a tener que completarlas antes de guardar.` : '') +
+    (sinGrupo ? ` ${sinGrupo} filas con un peso que no corresponde a ningún tamaño se saltean.` : '');
   $('imp-resumen').classList.remove('oculto');
 });
 $('imp-aplicar').addEventListener('click', () => {
   if (!importado) return;
-  T = importado.tarifas;
-  if (importado.capsNuevas.length) C.capacidades = [...C.capacidades, ...importado.capsNuevas].sort((a, b) => a - b);
+  // Las zonas con el mismo rango de CP conservan su identidad, así "sin guardar" muestra solo lo que cambió.
+  const previas = new Map(Z.map((z) => [`${z.desde}-${z.hasta}`, z]));
+  Z = importado.map((z) => {
+    const ant = previas.get(`${z.desde}-${z.hasta}`);
+    return ant ? { ...ant, ...z, _id: ant._id } : { ...z, _id: sigId++ };
+  });
   importado = null; $('imp-cerrar').click();
   pintarTodo();
   toast('Tarifas importadas en la tabla. Revisá y tocá "Guardar y publicar".', 'ok');
@@ -634,25 +686,38 @@ $('imp-aplicar').addEventListener('click', () => {
 
 // ---------------------------------------------------------------- ajustes
 function pintarAjustes() {
-  $('cfg-bonif').value = C.bonificacion; $('cfg-dmin').value = C.dias_min; $('cfg-dmax').value = C.dias_max;
-  $('cfg-nombre').value = C.nombre_envio; $('cfg-caps').value = C.capacidades.join(', ');
-  $('cfg-ejemplo').textContent = `${C.nombre_envio} - RIO NEGRO (CIPOLLETTI)`;
+  $('cfg-envios').innerHTML = Object.entries(TIPOS).map(([t, nombre]) => `
+    <h3>${nombre}</h3>
+    <div><label>Nombre en el checkout</label><input data-envio="${t}" data-campo="nombre" value="${escapar(C.envios[t].nombre)}"></div>
+    <div><label>Días hábiles mínimo</label><input data-envio="${t}" data-campo="dias_min" type="number" min="0" step="1" value="${C.envios[t].dias_min}"></div>
+    <div><label>Días hábiles máximo</label><input data-envio="${t}" data-campo="dias_max" type="number" min="0" step="1" value="${C.envios[t].dias_max}"></div>
+    <div><label>Con varios tanques</label><select data-envio="${t}" data-campo="cobro" style="width:100%">
+      <option value="por_tanque" ${C.envios[t].cobro !== 'por_pedido' ? 'selected' : ''}>Un envío por cada tanque</option>
+      <option value="por_pedido" ${C.envios[t].cobro === 'por_pedido' ? 'selected' : ''}>Un solo envío (el más caro)</option>
+    </select></div>`).join('');
+  $('cfg-grupos').innerHTML = GRUPOS.map((g) => `
+    <h3>${escapar(C.grupos[g].nombre)}</h3>
+    <div><label>Nombre</label><input data-grupo="${g}" data-campo="nombre" value="${escapar(C.grupos[g].nombre)}"></div>
+    <div><label>Tanques (litros, separados por coma)</label><input data-grupo="${g}" data-campo="litros" value="${C.grupos[g].litros.join(', ')}"></div>
+    <div><label>Peso mínimo (kg) en ME1</label><input data-grupo="${g}" data-campo="peso_min" type="number" min="0" step="1" value="${C.grupos[g].peso_min}"></div>
+    <div><label>Peso máximo (kg) en ME1</label><input data-grupo="${g}" data-campo="peso_max" type="number" min="0" step="1" value="${C.grupos[g].peso_max}"></div>`).join('');
 }
-['cfg-bonif', 'cfg-dmin', 'cfg-dmax'].forEach((id) => $(id).addEventListener('change', (e) => {
-  const v = parseInt(e.target.value, 10);
-  if (!(v >= 0)) { e.target.value = C[{ 'cfg-bonif': 'bonificacion', 'cfg-dmin': 'dias_min', 'cfg-dmax': 'dias_max' }[id]]; return; }
-  C[{ 'cfg-bonif': 'bonificacion', 'cfg-dmin': 'dias_min', 'cfg-dmax': 'dias_max' }[id]] = v;
-  if (C.dias_min > C.dias_max) toast('El mínimo de días no puede ser mayor que el máximo', 'error');
-  pintarCotizacion(); actualizarBarra();
-}));
-$('cfg-nombre').addEventListener('change', (e) => { C.nombre_envio = e.target.value.trim() || orig.config.nombre_envio; pintarAjustes(); calcular(); actualizarBarra(); });
-$('cfg-caps').addEventListener('change', (e) => {
-  const caps = [...new Set(e.target.value.split(/[,\s]+/).map((x) => x.replace(/\D/g, '')).filter(Boolean))].sort((a, b) => a - b);
-  if (!caps.length) { pintarAjustes(); return; }
-  const quitadas = C.capacidades.filter((l) => !caps.includes(l));
-  if (quitadas.length && !confirm(`¿Quitar ${quitadas.join(', ')} L? Se borran sus precios y el checkout deja de cotizarlas.`)) { pintarAjustes(); return; }
-  for (const d of Object.values(T)) for (const l of quitadas) delete d.tarifas[l];
-  C.capacidades = caps; pintarTodo();
+$('tab-ajustes').addEventListener('change', (e) => {
+  const { envio, grupo, campo } = e.target.dataset; if (!campo) return;
+  const obj = envio ? C.envios[envio] : C.grupos[grupo];
+  if (campo === 'nombre') obj.nombre = e.target.value.trim() || obj.nombre;
+  else if (campo === 'cobro') obj.cobro = e.target.value;
+  else if (campo === 'litros') {
+    const litros = [...new Set(e.target.value.split(/[,\s]+/).map((x) => x.replace(/\D/g, '')).filter(Boolean))].sort((a, b) => a - b);
+    const repetido = litros.find((l) => GRUPOS.some((g) => g !== grupo && C.grupos[g].litros.includes(l)));
+    if (repetido) toast(`El tanque de ${repetido} L ya está en otro tamaño`, 'error');
+    else obj.litros = litros;
+  } else {
+    const v = parseInt(e.target.value, 10);
+    if (v >= 0) obj[campo] = v;
+    if (envio && obj.dias_min > obj.dias_max) toast('El mínimo de días no puede ser mayor que el máximo', 'error');
+  }
+  pintarAjustes(); pintarTabla(); pintarCotizacion(); actualizarBarra();
 });
 
 cargar().catch((e) => { $('cargando').className = 'aviso error-caja'; $('cargando').textContent = 'No se pudieron cargar las tarifas: ' + e.message; });
