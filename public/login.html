@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Entrar · Cotizador Factumplast</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f3f5f8; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1c2430; }
+  form { background: #fff; padding: 32px; border-radius: 14px; box-shadow: 0 6px 24px rgba(20,40,70,.08); width: min(340px, 90vw); }
+  h1 { font-size: 20px; margin: 0 0 4px; } p { margin: 0 0 20px; color: #5b6676; font-size: 14px; }
+  input { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #cfd6df; border-radius: 8px; font: inherit; }
+  button { margin-top: 14px; width: 100%; padding: 11px; border: 0; border-radius: 8px; background: #1662c4; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .error { color: #b3261e; font-size: 14px; margin-top: 10px; min-height: 1em; }
+</style>
+</head>
+<body>
+<form id="f">
+  <h1>Cotizador Factumplast</h1>
+  <p>Administrador de tarifas de envío al interior</p>
+  <input type="password" id="clave" placeholder="Contraseña" autocomplete="current-password" autofocus required>
+  <button>Entrar</button>
+  <div class="error" id="error"></div>
+</form>
+<script>
+document.getElementById('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const r = await fetch('/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: document.getElementById('clave').value }) });
+  if (r.ok) location.reload();
+  else document.getElementById('error').textContent = (await r.json().catch(() => ({}))).error || 'No se pudo entrar';
+});
+</script>
+</body>
+</html>
