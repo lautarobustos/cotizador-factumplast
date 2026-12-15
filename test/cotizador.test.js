@@ -48,8 +48,8 @@ test('CABA es gratis y llega en 1 día hábil', () => {
   assert.ok(dias <= 4.1, `llega en ${dias} días`);
 });
 
-test('GBA cobra según distancia (Burzaco $10.000 por tanque)', () => {
-  assert.strictEqual(cotizar(pedido('1852', [item('Tanque 500 Litros')])).rates[0].price, 10000);
+test('GBA cobra según distancia (Burzaco, 25,4 km: $5.000 por tanque)', () => {
+  assert.strictEqual(cotizar(pedido('1852', [item('Tanque 500 Litros')])).rates[0].price, 5000);
   assert.strictEqual(cotizar(pedido('1824', [item('Tanque 500 Litros')])).rates[0].price, 0);
 });
 
@@ -65,7 +65,7 @@ test('cobro por pedido: un solo envío, el del tanque más caro', () => {
   datos.config().envios.amba.cobro = 'por_pedido';
   try {
     const r = cotizar(pedido('1852', [item('Tanque 1000 Litros', 2), item('Tanque 300 Litros')]));
-    assert.strictEqual(r.rates[0].price, 10000);
+    assert.strictEqual(r.rates[0].price, 5000);
   } finally { datos.config().envios.amba.cobro = antes; }
 });
 
