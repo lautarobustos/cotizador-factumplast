@@ -1,19 +1,20 @@
+const path = require('path');
 const express = require('express');
-const tarifas = require('./precios.json');
+const datos = require('./lib/datos');
+const github = require('./lib/github');
+const auth = require('./lib/auth');
 
 // ---------------------------------------------------------------------------
-// Configuración (se puede cambiar con variables de entorno sin tocar código)
+// Configuración
 // ---------------------------------------------------------------------------
-// Lo que bonifica Factumplast sobre la tarifa de "Destinos Interior", por tanque.
-const BONIFICACION = Number(process.env.BONIFICACION ?? 15000);
-const DIAS_MIN = Number(process.env.DIAS_MIN ?? 3);
-const DIAS_MAX = Number(process.env.DIAS_MAX ?? 5);
-// Tiene que coincidir con el código de la opción creada en el carrier de Tiendanube.
+// Bonificación, días de entrega y nombre del envío se editan desde /admin
+// (lib/datos.js). El código de la opción queda fijo: tiene que coincidir con la
+// opción creada en el carrier de Tiendanube.
 const CODIGO_OPCION = process.env.CODIGO_OPCION || 'FLETE_FACTUMPLAST';
-const NOMBRE_ENVIO = process.env.NOMBRE_ENVIO || 'Flecha Carga / Buspack';
 
 const app = express();
-app.use(express.json({ limit: '1mb' }));
+app.set('trust proxy', 1); // Render está detrás de un proxy (para req.secure y req.ip)
+app.use(express.json({ limit: '5mb' }));
 
 // ---------------------------------------------------------------------------
 // Utilidades
@@ -52,13 +53,14 @@ function precioPara(tarifaDestino, capacidad) {
   if (!capacidad) return null;
   const precio = tarifaDestino.tarifas[String(capacidad)];
   if (!precio) return null; // capacidad que no lleva esta empresa a ese destino (ej. 2000 L)
-  return Math.max(precio - BONIFICACION, 0);
+  return Math.max(precio - datos.config().bonificacion, 0);
 }
 
 function cotizar(body) {
   const { destination, items } = body || {};
   const cp = normalizarCP(destination?.postal_code);
-  const tarifaDestino = tarifas[cp];
+  const tarifaDestino = datos.tarifas()[cp];
+  const config = datos.config();
   if (!tarifaDestino) return { motivo: `CP ${cp || '(vacío)'} sin tarifa al interior`, rates: [] };
 
   const lista = Array.isArray(items) ? items : [];
@@ -84,14 +86,14 @@ function cotizar(body) {
   return {
     rates: [
       {
-        name: `${NOMBRE_ENVIO} - ${etiqueta}`,
+        name: `${config.nombre_envio} - ${etiqueta}`,
         code: CODIGO_OPCION,
         price: total,
         price_merchant: total,
         currency: 'ARS',
         type: 'ship',
-        min_delivery_date: sumarDiasHabiles(hoy, DIAS_MIN).toISOString(),
-        max_delivery_date: sumarDiasHabiles(hoy, DIAS_MAX).toISOString(),
+        min_delivery_date: sumarDiasHabiles(hoy, config.dias_min).toISOString(),
+        max_delivery_date: sumarDiasHabiles(hoy, config.dias_max).toISOString(),
         phone_required: true,
         reference: `CP ${cp}`,
       },
@@ -127,7 +129,43 @@ app.get('/cotizar', (req, res) => {
 
 // Para mantener el servidor despierto (UptimeRobot / cron-job.org) y chequear que anda.
 app.get('/', (req, res) => res.send('Cotizador Factumplast OK'));
-app.get('/health', (req, res) => res.json({ ok: true, destinos: Object.keys(tarifas).length }));
+app.get('/health', (req, res) => res.json({ ok: true, destinos: Object.keys(datos.tarifas()).length }));
+
+// ---------------------------------------------------------------------------
+// Administrador: /admin (tarifas, configuración y cotizador manual)
+// ---------------------------------------------------------------------------
+app.get('/admin', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.sendFile(path.join(__dirname, 'public', auth.logueado(req) ? 'admin.html' : 'login.html'));
+});
+app.post('/admin/login', auth.login);
+app.post('/admin/logout', auth.logout);
+
+app.get('/admin/api/datos', auth.requerir, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ tarifas: datos.tarifas(), config: datos.config(), guarda_en_github: github.configurado() });
+});
+
+app.put('/admin/api/datos', auth.requerir, async (req, res) => {
+  const limpio = datos.validar(req.body);
+  if (limpio.error) return res.status(400).json({ error: limpio.error });
+  if (!github.configurado()) {
+    return res.status(503).json({ error: 'Falta configurar GITHUB_TOKEN en Render: sin eso los cambios se perderían al reiniciar.' });
+  }
+  const nota = String(req.body.nota || '').trim().slice(0, 200);
+  try {
+    const url = await github.guardar({
+      [datos.ARCHIVO_TARIFAS]: JSON.stringify(limpio.tarifas, null, 2) + '\n',
+      [datos.ARCHIVO_CONFIG]: JSON.stringify(limpio.config, null, 2) + '\n',
+    }, `Tarifas actualizadas desde el administrador${nota ? `: ${nota}` : ''}`);
+    datos.reemplazar(limpio); // el checkout usa las tarifas nuevas desde ya
+    console.log('Tarifas guardadas:', url);
+    res.json({ ok: true, commit: url, destinos: Object.keys(limpio.tarifas).length });
+  } catch (error) {
+    console.error('Error al guardar en GitHub:', error);
+    res.status(502).json({ error: `No se pudo guardar en GitHub (${error.message}). No se cambió nada.` });
+  }
+});
 
 // Webhooks de privacidad requeridos por Tiendanube
 app.post('/webhook/store-redact', (req, res) => res.sendStatus(200));
