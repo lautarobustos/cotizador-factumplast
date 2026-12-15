@@ -54,43 +54,52 @@ test('contraseña incorrecta no entra', async () => {
   assert.strictEqual(r.status, 401);
 });
 
-test('con sesión lee tarifas y configuración', async () => {
+test('con sesión lee zonas y configuración', async () => {
   const cookie = await entrar();
   const d = await (await pedir('/admin/api/datos', { headers: { cookie } })).json();
-  assert.strictEqual(d.tarifas['8324'].localidad, 'CIPOLLETTI');
-  assert.strictEqual(d.config.bonificacion, 15000);
+  assert.ok(d.zonas.find((z) => z.desde === '5000' && z.hasta === '5019'));
+  assert.deepStrictEqual(d.config.grupos.grande.litros, ['750', '1000', '1100', '1200']);
   assert.strictEqual(d.guarda_en_github, true);
 });
 
 test('valida antes de guardar', async () => {
   const cookie = await entrar();
-  const r = await pedir('/admin/api/datos', { method: 'PUT', headers: { cookie }, body: {
-    tarifas: { '83A4': { provincia: 'X', localidad: 'Y', tarifas: {} } }, config: datos.config(),
-  } });
-  assert.strictEqual(r.status, 400);
-  assert.match((await r.json()).error, /CP inválido/);
+  const casos = [
+    [{ desde: '83A4', hasta: '8324', provincia: 'X', localidad: 'Y', tipo: 'interior', precios: {} }], /CP inválido/,
+    [{ desde: '5000', hasta: '5019', provincia: 'C', localidad: 'A', tipo: 'interior', precios: {} },
+     { desde: '5016', hasta: '5016', provincia: 'C', localidad: 'B', tipo: 'interior', precios: {} }], /Se pisan/,
+  ];
+  for (let i = 0; i < casos.length; i += 2) {
+    const r = await pedir('/admin/api/datos', { method: 'PUT', headers: { cookie }, body: { zonas: casos[i], config: datos.config() } });
+    assert.strictEqual(r.status, 400);
+    assert.match((await r.json()).error, casos[i + 1]);
+  }
   assert.strictEqual(llamadas.length, 0);
 });
 
 test('guardar sube los dos archivos en un commit y el checkout usa lo nuevo', async () => {
   const cookie = await entrar();
-  const { tarifas, config } = await (await pedir('/admin/api/datos', { headers: { cookie } })).json();
-  tarifas['8324'].tarifas['1200'] = 120000;
-  tarifas['9999'] = { provincia: 'tierra del fuego', localidad: 'prueba', tarifas: { '1000': 200000, '1200': '' } };
-  config.bonificacion = 20000;
-  config.capacidades.push('2000');
-  tarifas['8324'].tarifas['2000'] = 150000;
+  const { zonas, config } = await (await pedir('/admin/api/datos', { headers: { cookie } })).json();
+  zonas.find((z) => z.desde === '8324').precios.grande = 90000;
+  zonas.push({ desde: '9410', hasta: '9411', provincia: 'tierra del fuego', localidad: 'ushuaia', tipo: 'interior', precios: { chico: 1, mediano: '', grande: 200000 } });
+  config.grupos.grande.litros.push('2000');
+  config.envios.interior.nombre = 'Flecha';
 
-  const r = await pedir('/admin/api/datos', { method: 'PUT', headers: { cookie }, body: { tarifas, config, nota: 'aumento diciembre' } });
+  const r = await pedir('/admin/api/datos', { method: 'PUT', headers: { cookie }, body: { zonas, config, nota: 'aumento diciembre' } });
   assert.strictEqual(r.status, 200, await r.clone().text());
 
   const arbol = llamadas.find((l) => l.url.endsWith('/git/trees')).cuerpo;
-  assert.deepStrictEqual(arbol.tree.map((x) => x.path).sort(), ['config.json', 'precios.json']);
-  const guardado = JSON.parse(arbol.tree.find((x) => x.path === 'precios.json').content);
-  assert.deepStrictEqual(guardado['9999'], { provincia: 'TIERRA DEL FUEGO', localidad: 'PRUEBA', tarifas: { '1000': 200000 } });
+  assert.deepStrictEqual(arbol.tree.map((x) => x.path).sort(), ['config.json', 'tarifas.json']);
+  const guardado = JSON.parse(arbol.tree.find((x) => x.path === 'tarifas.json').content);
+  assert.deepStrictEqual(guardado.find((z) => z.desde === '9410'), {
+    desde: '9410', hasta: '9411', provincia: 'TIERRA DEL FUEGO', localidad: 'USHUAIA', tipo: 'interior', plazo: 4,
+    precios: { chico: 1, mediano: null, grande: 200000 },
+  });
   assert.match(llamadas.find((l) => l.url.endsWith('/git/commits')).cuerpo.message, /aumento diciembre/);
 
-  const item = (name) => ({ destination: { postal_code: '8324' }, items: [{ name, quantity: 1 }] });
-  assert.strictEqual(cotizar(item('Tanque 1200 Litros')).rates[0].price, 100000);
-  assert.strictEqual(cotizar(item('Tanque 2000 Litros Cuatricapa')).rates[0].price, 130000);
+  const item = (cp, name) => ({ destination: { postal_code: cp }, items: [{ name, quantity: 1 }] });
+  assert.strictEqual(cotizar(item('8324', 'Tanque 1200 Litros')).rates[0].price, 90000);
+  assert.strictEqual(cotizar(item('9411', 'Tanque 2000 Litros Cuatricapa')).rates[0].price, 200000);
+  assert.deepStrictEqual(cotizar(item('9411', 'Tanque 500 Litros')).rates, []);
+  assert.match(cotizar(item('9411', 'Tanque 300 Litros')).rates[0].name, /^Flecha - /);
 });

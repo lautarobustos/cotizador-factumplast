@@ -1,16 +1,47 @@
 {
-  "bonificacion": 20000,
-  "dias_min": 3,
-  "dias_max": 7,
-  "nombre_envio": "Flecha Carga / Buspack",
-  "capacidades": [
-    "300",
-    "400",
-    "500",
-    "550",
-    "750",
-    "1000",
-    "1100",
-    "1200"
-  ]
+  "grupos": {
+    "chico": {
+      "nombre": "Chico (0 a 15 kg)",
+      "peso_min": 0,
+      "peso_max": 15,
+      "litros": [
+        "300",
+        "400"
+      ]
+    },
+    "mediano": {
+      "nombre": "Mediano (16 a 20 kg)",
+      "peso_min": 16,
+      "peso_max": 20,
+      "litros": [
+        "500",
+        "550"
+      ]
+    },
+    "grande": {
+      "nombre": "Grande (21 a 25 kg)",
+      "peso_min": 21,
+      "peso_max": 25,
+      "litros": [
+        "750",
+        "1000",
+        "1100",
+        "1200"
+      ]
+    }
+  },
+  "envios": {
+    "amba": {
+      "nombre": "Flete Factumplast",
+      "dias_min": 1,
+      "dias_max": 1,
+      "cobro": "por_tanque"
+    },
+    "interior": {
+      "nombre": "Flecha Carga / Buspack",
+      "dias_min": 3,
+      "dias_max": 7,
+      "cobro": "por_tanque"
+    }
+  }
 }
