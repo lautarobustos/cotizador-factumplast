@@ -1,0 +1,16 @@
+{
+  "bonificacion": 20000,
+  "dias_min": 3,
+  "dias_max": 7,
+  "nombre_envio": "Flecha Carga / Buspack",
+  "capacidades": [
+    "300",
+    "400",
+    "500",
+    "550",
+    "750",
+    "1000",
+    "1100",
+    "1200"
+  ]
+}
