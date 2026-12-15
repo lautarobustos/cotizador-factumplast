@@ -32,7 +32,7 @@
   },
   "envios": {
     "amba": {
-      "nombre": "Envío Factumplast CABA y GBA",
+      "nombre": "Flete Factumplast",
       "dias_min": 1,
       "dias_max": 1,
       "cobro": "por_tanque"

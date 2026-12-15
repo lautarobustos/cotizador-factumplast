@@ -43,7 +43,7 @@ test('rangos de CP: 5016 (barrio de Córdoba capital) cotiza como Córdoba', () 
 test('CABA es gratis y llega en 1 día hábil', () => {
   const r = cotizar(pedido('C1406', [item('Tanque 1000 Litros', 2)]));
   assert.strictEqual(r.rates[0].price, 0);
-  assert.match(r.rates[0].name, /CABA y GBA - CAPITAL FEDERAL/);
+  assert.match(r.rates[0].name, /^Flete Factumplast - CAPITAL FEDERAL$/);
   const dias = (new Date(r.rates[0].max_delivery_date) - new Date()) / 86400000;
   assert.ok(dias <= 3.1, `llega en ${dias} días`);
 });
@@ -67,4 +67,9 @@ test('cobro por pedido: un solo envío, el del tanque más caro', () => {
     const r = cotizar(pedido('1852', [item('Tanque 1000 Litros', 2), item('Tanque 300 Litros')]));
     assert.strictEqual(r.rates[0].price, 10000);
   } finally { datos.config().envios.amba.cobro = antes; }
+});
+
+test('GBA sale como Flete Factumplast, nunca como Flecha', () => {
+  const r = cotizar(pedido('1852', [item('Tanque 1000 Litros')]));
+  assert.strictEqual(r.rates[0].name, 'Flete Factumplast - BURZACO');
 });
