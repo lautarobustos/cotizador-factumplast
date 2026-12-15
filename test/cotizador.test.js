@@ -45,7 +45,7 @@ test('CABA es gratis y llega en 1 día hábil', () => {
   assert.strictEqual(r.rates[0].price, 0);
   assert.match(r.rates[0].name, /^Flete Factumplast - CAPITAL FEDERAL$/);
   const dias = (new Date(r.rates[0].max_delivery_date) - new Date()) / 86400000;
-  assert.ok(dias <= 3.1, `llega en ${dias} días`);
+  assert.ok(dias <= 4.1, `llega en ${dias} días`);
 });
 
 test('GBA cobra según distancia (Burzaco $10.000 por tanque)', () => {

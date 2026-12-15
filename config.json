@@ -34,7 +34,7 @@
     "amba": {
       "nombre": "Flete Factumplast",
       "dias_min": 1,
-      "dias_max": 1,
+      "dias_max": 2,
       "cobro": "por_tanque"
     },
     "interior": {
