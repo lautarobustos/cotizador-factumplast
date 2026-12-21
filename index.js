@@ -13,7 +13,7 @@ const auth = require('./lib/auth');
 const CODIGO_OPCION = process.env.CODIGO_OPCION || 'FLETE_FACTUMPLAST';
 
 const app = express();
-app.set('trust proxy', 1); // Render está detrás de un proxy (para req.secure y req.ip)
+app.set('trust proxy', 1); // Railway (y Render) están detrás de un proxy (para req.secure y req.ip)
 app.use(express.json({ limit: '5mb' }));
 
 // ---------------------------------------------------------------------------
@@ -146,7 +146,7 @@ app.put('/admin/api/datos', auth.requerir, async (req, res) => {
   const limpio = datos.validar(req.body);
   if (limpio.error) return res.status(400).json({ error: limpio.error });
   if (!github.configurado()) {
-    return res.status(503).json({ error: 'Falta configurar GITHUB_TOKEN en Render: sin eso los cambios se perderían al reiniciar.' });
+    return res.status(503).json({ error: 'Falta configurar GITHUB_TOKEN en el servidor: sin eso los cambios se perderían al reiniciar.' });
   }
   const nota = String(req.body.nota || '').trim().slice(0, 200);
   try {

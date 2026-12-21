@@ -282,7 +282,7 @@ async function cargar() {
   $('cargando').classList.add('oculto');
   if (!d.guarda_en_github) {
     $('cargando').className = 'aviso error-caja';
-    $('cargando').textContent = 'Falta configurar GITHUB_TOKEN en Render: podés cotizar y editar, pero no guardar cambios.';
+    $('cargando').textContent = 'Falta configurar GITHUB_TOKEN en el servidor: podés cotizar y editar, pero no guardar cambios.';
   }
   pintarTodo();
   mostrarTab(location.hash.slice(1) || 'cotizar');

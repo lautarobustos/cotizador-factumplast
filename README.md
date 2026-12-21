@@ -14,17 +14,20 @@ Servicio que Tiendanube llama en el checkout (`POST /cotizar-envio`) para cotiza
 - **Tarifas**: tabla editable de zonas, ajuste masivo por porcentaje, e importar/exportar en el formato de la hoja "Tarifas ME1" (el mismo que se sube a Mercado Libre).
 - **Ajustes**: nombre y plazo de cada envío y qué tanques entran en cada tamaño.
 
-"Guardar y publicar" valida (por ejemplo, que no se pisen rangos de CP), guarda `tarifas.json` y `config.json` en GitHub en un solo commit (Render vuelve a publicar solo) y el checkout usa los valores nuevos al instante.
+"Guardar y publicar" valida (por ejemplo, que no se pisen rangos de CP), guarda `tarifas.json` y `config.json` en GitHub en un solo commit (Railway vuelve a publicar solo) y el checkout usa los valores nuevos al instante.
 
-Variables de entorno en Render:
+Variables de entorno (en Railway: servicio > Variables):
 - `ADMIN_PASSWORD`: contraseña para entrar. Sin ella el administrador queda apagado.
 - `GITHUB_TOKEN`: token fine-grained con acceso solo a este repo y permiso "Contents: Read and write". Sin él se puede cotizar pero no guardar.
 - `CODIGO_OPCION` (opcional, FLETE_FACTUMPLAST): tiene que coincidir con la opción del carrier en Tiendanube.
 
+## Hosting
+Corre en Railway, conectado a este repo: cada push a `main` (también los que hace el administrador) se publica solo. `railway.json` define el arranque y el chequeo de salud. No activar "Serverless" (App Sleeping) en el servicio, porque volvería la demora del primer pedido.
+
 ## Probar
 - `npm test`
 - `GET /cotizar?cp=5016&litros=1000` devuelve la cotización.
-- `GET /health` sirve para un monitor que mantenga despierto el servidor (Render gratis se duerme y Tiendanube corta a los 5 segundos).
+- `GET /health` es el chequeo de salud de Railway (`railway.json`). El servidor no se duerme: Tiendanube corta la cotización a los 5 segundos, por eso se dejó Render gratis.
 
 ## Actualizar tarifas por consola
 Descargar la pestaña "Tarifas ME1" como CSV y correr `npm run importar-me1 -- archivo.csv`.
