@@ -40,8 +40,8 @@
     },
     "interior": {
       "nombre": "Flecha Carga / Buspack",
-      "dias_min": 3,
-      "dias_max": 7,
+      "dias_min": 5,
+      "dias_max": 10,
       "cobro": "por_tanque"
     }
   }
