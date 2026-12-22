@@ -53,9 +53,8 @@ test('GBA cobra según distancia (Burzaco, 25,4 km: $5.000 por tanque)', () => {
   assert.strictEqual(cotizar(pedido('1824', [item('Tanque 500 Litros')])).rates[0].price, 0);
 });
 
-test('CP sin tarifa o 2000 L no devuelve opción', () => {
+test('CP sin tarifa o producto sin litros no devuelve opción', () => {
   assert.deepStrictEqual(cotizar(pedido('7220', [item('Tanque 1000 Litros')])).rates, []); // Monte, fuera de cobertura
-  assert.deepStrictEqual(cotizar(pedido('8324', [item('Tanque de Agua 2000 Litros Cuatricapa')])).rates, []);
   assert.deepStrictEqual(cotizar(pedido('8324', [item('Flotante')])).rates, []);
 });
 
@@ -72,4 +71,11 @@ test('cobro por pedido: un solo envío, el del tanque más caro', () => {
 test('GBA sale como Flete Factumplast, nunca como Flecha', () => {
   const r = cotizar(pedido('1852', [item('Tanque 1000 Litros')]));
   assert.strictEqual(r.rates[0].name, 'Flete Factumplast - BURZACO');
+});
+
+test('2000 L cotiza igual que 1200 L (tamaño grande)', () => {
+  const precio = (cp, n) => cotizar(pedido(cp, [item(n)])).rates[0].price;
+  assert.strictEqual(precio('8324', 'Tanque de Agua 2000 Litros Cuatricapa'), precio('8324', 'Tanque 1200 Litros'));
+  assert.strictEqual(precio('5016', 'Tanque 2.000 lts'), 53506);
+  assert.strictEqual(precio('1852', 'Tanque 2000 Litros'), 5000);
 });

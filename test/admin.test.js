@@ -58,7 +58,7 @@ test('con sesión lee zonas y configuración', async () => {
   const cookie = await entrar();
   const d = await (await pedir('/admin/api/datos', { headers: { cookie } })).json();
   assert.ok(d.zonas.find((z) => z.desde === '5000' && z.hasta === '5019'));
-  assert.deepStrictEqual(d.config.grupos.grande.litros, ['750', '1000', '1100', '1200']);
+  assert.deepStrictEqual(d.config.grupos.grande.litros, ['750', '1000', '1100', '1200', '2000']);
   assert.strictEqual(d.guarda_en_github, true);
 });
 
@@ -82,7 +82,6 @@ test('guardar sube los dos archivos en un commit y el checkout usa lo nuevo', as
   const { zonas, config } = await (await pedir('/admin/api/datos', { headers: { cookie } })).json();
   zonas.find((z) => z.desde === '8324').precios.grande = 90000;
   zonas.push({ desde: '9410', hasta: '9411', provincia: 'tierra del fuego', localidad: 'ushuaia', tipo: 'interior', precios: { chico: 1, mediano: '', grande: 200000 } });
-  config.grupos.grande.litros.push('2000');
   config.envios.interior.nombre = 'Flecha';
 
   const r = await pedir('/admin/api/datos', { method: 'PUT', headers: { cookie }, body: { zonas, config, nota: 'aumento diciembre' } });
