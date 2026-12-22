@@ -55,7 +55,7 @@ test('GBA cobra según distancia (Burzaco, 25,4 km: $5.000 por tanque)', () => {
 
 test('CP sin tarifa o producto sin litros no devuelve opción', () => {
   assert.deepStrictEqual(cotizar(pedido('7220', [item('Tanque 1000 Litros')])).rates, []); // Monte, fuera de cobertura
-  assert.deepStrictEqual(cotizar(pedido('8324', [item('Flotante')])).rates, []);
+  assert.deepStrictEqual(cotizar(pedido('8324', [item('Producto sin litros')])).rates, []);
 });
 
 test('cobro por pedido: un solo envío, el del tanque más caro', () => {
@@ -78,4 +78,26 @@ test('2000 L cotiza igual que 1200 L (tamaño grande)', () => {
   assert.strictEqual(precio('8324', 'Tanque de Agua 2000 Litros Cuatricapa'), precio('8324', 'Tanque 1200 Litros'));
   assert.strictEqual(precio('5016', 'Tanque 2.000 lts'), 53506);
   assert.strictEqual(precio('1852', 'Tanque 2000 Litros'), 5000);
+});
+
+test('accesorios con un tanque no suman al envío', () => {
+  const tanque = item('Tanque de Agua 1000 Litros - Premium Tricapa');
+  const solo = cotizar(pedido('5000', [tanque])).rates[0].price;
+  const conAccesorios = cotizar(pedido('5000', [
+    item('Base Grande', 2), item('Flotante varilla acero'), item('Tapa con aro'), tanque,
+  ]));
+  assert.strictEqual(conAccesorios.rates[0].price, solo);
+});
+
+test('accesorios solos pagan una vez la tarifa del tamaño chico', () => {
+  const chico = cotizar(pedido('5000', [item('Tanque de Agua 400 Litros Estándar Bicapa')])).rates[0].price;
+  assert.strictEqual(cotizar(pedido('5000', [item('Base Chica', 2), item('Flotante varilla acero')])).rates[0].price, chico);
+  assert.strictEqual(cotizar(pedido('1426', [item('Base Grande')])).rates[0].price, 0);
+});
+
+test('una base que nombra litros es accesorio y un combo es tanque', () => {
+  const chico = cotizar(pedido('5000', [item('Tanque 400 Litros')])).rates[0].price;
+  const grande = cotizar(pedido('5000', [item('Tanque 1000 Litros')])).rates[0].price;
+  assert.strictEqual(cotizar(pedido('5000', [item('Base para tanque de 1000 litros')])).rates[0].price, chico);
+  assert.strictEqual(cotizar(pedido('5000', [item('Tanque 1000 Litros + Base Grande')])).rates[0].price, grande);
 });

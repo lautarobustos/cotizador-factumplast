@@ -7,6 +7,7 @@ Servicio que Tiendanube llama en el checkout (`POST /cotizar-envio`) para cotiza
 - Los precios ya tienen el descuento aplicado: es lo que paga el cliente. Precio vacío = no llegamos con ese tamaño; precio 0 = envío gratis.
 - Dos tipos de envío con su nombre y plazo: CABA y GBA (Flete Factumplast, 24 a 48 hs) e Interior (Flecha Carga / Buspack).
 - La capacidad se lee del nombre o SKU del producto ("1000 Litros", "750L").
+- Bases, flotantes y tapas (por el principio del nombre): con un tanque viajan sin cargo; solos pagan una vez la tarifa del tamaño chico.
 - Si el CP no está en ninguna zona, no se ofrece el envío.
 
 ## Administrador (`/admin`)

@@ -49,7 +49,15 @@ function capacidadDelItem(item) {
   return null;
 }
 
+// Bases, flotantes y tapas. Se miran por el principio del nombre para que un combo
+// ("Tanque 1000 Litros + base") siga contando como tanque, y una base que nombre
+// litros ("Base para tanque de 500 litros") no se cobre como si fuera uno.
+function esAccesorio(item) {
+  return /^\s*(base|flotante|tapa)s?\b/i.test(String(item.name || ''));
+}
+
 // Cotiza un carrito: suma el precio de la zona del CP para el tamaño de cada tanque.
+// Los accesorios viajan gratis con un tanque; solos pagan una vez la tarifa del tamaño chico.
 // Los precios de tarifas.json ya son los finales (con el descuento aplicado).
 function cotizar(body) {
   const { destination, items } = body || {};
@@ -61,8 +69,15 @@ function cotizar(body) {
   if (lista.length === 0) return { motivo: 'carrito vacío', rates: [] };
 
   const envio = datos.config().envios[zona.tipo];
+  const tanques = lista.filter((item) => !esAccesorio(item));
   let total = 0;
-  for (const item of lista) {
+  if (tanques.length === 0) {
+    total = zona.precios.chico;
+    if (total === null || total === undefined) {
+      return { motivo: `sin tarifa chica para accesorios a CP ${cp}`, rates: [] };
+    }
+  }
+  for (const item of tanques) {
     const litros = capacidadDelItem(item);
     const grupo = litros ? datos.grupoDeLitros(litros) : null;
     const precio = grupo ? zona.precios[grupo] : null;
